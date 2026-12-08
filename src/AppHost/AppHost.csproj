@@ -13,6 +13,8 @@
         <PackageReference Include="Aspire.Hosting.PostgreSQL" />
         <PackageReference Include="Aspire.Hosting.Docker" />
         <PackageReference Include="Aspire.Hosting.Dotnet" />
+      
+        <ProjectReference Include="..\Api\Api.csproj" />
     </ItemGroup>
 
 </Project>
