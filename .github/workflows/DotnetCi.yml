@@ -5,10 +5,11 @@ on:
     branches: ["main"]
   pull_request:
     branches: ["main"]
+  workflow_dispatch:
 
 jobs:
   run-shared-ci:
-    uses: Bastien-DA/shared-workflows/.github/workflows/dotnet-sonar-ci.yml@main
+    uses: Bastien-DA/shared-workflows/.github/workflows/dotnet-sonar-ci.yml@feat/addCdPipeline
     with:
       sonar-project-key: 'Bastien-DA_dotnet-sql-api-template'
       dotnet-version: '10.0.x'

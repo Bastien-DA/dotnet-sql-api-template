@@ -1,0 +1,14 @@
+**/bin/
+**/obj/
+**/.vs/
+**/*.user
+.git/
+.github/
+.idea/
+.junie/
+test/
+src/AppHost/
+appsettings.Production.json
+compose.yaml
+Dockerfile
+.dockerignore

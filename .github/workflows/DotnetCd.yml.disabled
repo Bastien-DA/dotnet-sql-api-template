@@ -1,0 +1,26 @@
+﻿name: .Net Cd
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Type de version"
+        type: choice
+        options: [auto, patch, minor, major]
+        default: auto
+
+jobs:
+  run-shared-cd:
+    if: github.ref == 'refs/heads/main'
+    uses: Bastien-DA/shared-workflows/.github/workflows/dotnet-cd.yaml@feat/addCdPipeline
+    permissions:
+      contents: write
+      pull-requests: read
+    with:
+      image-name: bastien-da/template-dotnet-mongo-api
+      registry: docker-registry.logards.fr
+      watchtower-url: https://watchtower.logards.fr
+      bump: ${{ inputs.bump || 'auto' }}
+    secrets: inherit

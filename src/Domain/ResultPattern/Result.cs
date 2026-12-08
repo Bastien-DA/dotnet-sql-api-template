@@ -1,18 +1,36 @@
 namespace Domain.ResultPattern;
 
-public class Result<T>
+public record Result
 {
-    public bool Success { get; }
-    public T Value { get; }
-    public string? Error { get; }
+    public bool IsSuccess { get; }
+    public Error? Error { get; }
 
-    private Result(bool success, T value, string? error)
+    protected Result(bool isSuccess, Error? error)
     {
-        Success = success;
-        Value = value;
+        IsSuccess = isSuccess;
         Error = error;
     }
 
-    public static Result<T> Ok(T value) => new Result<T>(true, value, null);
-    public static Result<T?> Fail(string error) => new Result<T?>(false, default(T), error);
+    public static Result Success() => new(true, null);
+    public static Result Failure(Error error) => new(false, error ?? throw new ArgumentNullException(nameof(error)));
+
+    public static implicit operator Result(Error error) => Failure(error);
+}
+
+public record Result<T> : Result
+{
+    public T Value => IsSuccess 
+        ? field! 
+        : throw new InvalidOperationException("You can't get the value of an error result.");
+
+    private Result(T value) : base(true, null) 
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        Value = value;
+    }
+
+    private Result(Error error) : base(false, error) { }
+
+    public static implicit operator Result<T>(T value) => new(value);
+    public static implicit operator Result<T>(Error error) => new(error);
 }
