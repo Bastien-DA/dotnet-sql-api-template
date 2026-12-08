@@ -6,11 +6,11 @@ var postgres = builder.AddPostgres("postgres")
 
 var appdb = postgres.AddDatabase("appdb");
 
-var migrations = builder.AddProject<Projects.MigrationService>("migrations")
+var migrations = builder.AddDotnetProject("migrations", "../MigrationService/MigrationService.csproj")
     .WithReference(appdb)
     .WaitFor(appdb);
 
-builder.AddProject<Projects.Api>("api")
+builder.AddDotnetProject("api", "../Api/Api.csproj")
     .WithReference(appdb)
     .WaitForCompletion(migrations);
 

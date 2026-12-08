@@ -27,6 +27,7 @@ public class Worker(
         catch (Exception ex)
         {
             activity?.AddException(ex);
+            Environment.ExitCode = 1;
             throw;
         }
 

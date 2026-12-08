@@ -1,0 +1,27 @@
+name: dotnet-sql-api
+
+services:
+  api:
+    image: docker-registry.logards.fr/bastien-da/dotnet-sql-api-template:latest
+    container_name: dotnet-sql-api
+    restart: unless-stopped
+    volumes:
+      - type: bind
+        source: ./appsettings.Production.json
+        target: /app/api/appsettings.Production.json
+        read_only: true
+      - type: bind
+        source: ./appsettings.Production.json
+        target: /app/migrations/appsettings.Production.json
+        read_only: true
+    ports:
+      - "127.0.0.1:8080:8080"
+    networks:
+      - nginx-proxy-manager
+      - postgres
+
+networks:
+  nginx-proxy-manager:
+    external: true
+  postgres:
+    external: true
