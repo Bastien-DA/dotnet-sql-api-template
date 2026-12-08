@@ -23,7 +23,7 @@ public class User : Entity<Guid>
         };
     }
 
-    public static User FromPersistence(Guid id, string email, string firstName, string lastName, DateTime createdAt)
+    internal static User FromPersistence(Guid id, string email, string firstName, string lastName, DateTime createdAt)
     {
         return new User
         {

@@ -14,7 +14,7 @@ public static class DependencyInjection
     {
         builder.AddNpgsqlDbContext<AppDbContext>(DatabaseConnectionName);
 
-        builder.Services.AddScoped<IUserDbAction, UserDbAction>();
+        builder.Services.AddScoped<IUserRepository, UserRepository>();
 
         return builder;
     }

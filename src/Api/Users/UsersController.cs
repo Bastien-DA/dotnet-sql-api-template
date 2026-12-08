@@ -6,7 +6,7 @@ namespace Api.Users;
 
 [ApiController]
 [Route("user")]
-public class UsersController(IUserDbAction users) : ControllerBase
+public class UsersController(IUserRepository users) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -21,17 +21,8 @@ public class UsersController(IUserDbAction users) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<UserResponse>> GetById(Guid id, CancellationToken ct)
     {
-        Result<User?> user = await users.GetUserById(id, ct);
-        if (!user.IsSuccess)
-        {
-            return Problem(
-                type: "Not Found",
-                title: "User not found",
-                detail: UserErrors.NotFound(id).Description,
-                statusCode: StatusCodes.Status404NotFound
-                );
-        }
-        return Ok(user.Value!.ToResponse());
+        Result<User> user = await users.GetUserById(id, ct);
+        return user.IsSuccess ? Ok(user.Value.ToResponse()) : ToProblem(user.Error!);
     }
 
     [HttpPost]
@@ -43,58 +34,51 @@ public class UsersController(IUserDbAction users) : ControllerBase
         Result<User> createdUser = await users.CreateUser(request.ToModel(), ct);
         if (!createdUser.IsSuccess)
         {
-            int userErrorType = GetErrorType(createdUser.Error!.Type);
-            return Problem(
-                type: userErrorType.ToString(),
-                title: "User creation failed",
-                detail: createdUser.Error!.Description,
-                statusCode: userErrorType
-                );
+            return ToProblem(createdUser.Error!);
         }
-        return Created($"/users/{createdUser.Value.Id}", createdUser.Value.ToResponse());
+
+        UserResponse response = createdUser.Value.ToResponse();
+        return CreatedAtAction(nameof(GetById), new { id = response.Id }, response);
     }
 
-    [HttpPut]
+    [HttpPut("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<UserResponse>> Update(Guid id, [FromBody] UpdateUserRequest request, CancellationToken ct)
     {
-        Result<User> updatedUser = await users.UpdateUser(request.ToModel(id), ct);
-        if (!updatedUser.IsSuccess)
+        Result<User> existingUser = await users.GetUserById(id, ct);
+        if (!existingUser.IsSuccess)
         {
-            int updatedUserErrorType = GetErrorType(updatedUser.Error!.Type);
-            return Problem(
-                type: updatedUserErrorType.ToString(),
-                title: "User update failed",
-                detail: updatedUser.Error!.Description,
-                statusCode: updatedUserErrorType
-                );
+            return ToProblem(existingUser.Error!);
         }
-        return Ok(updatedUser.Value.ToResponse());
+
+        User user = existingUser.Value;
+        user.Update(request.Email, request.FirstName, request.LastName);
+
+        Result<User> updatedUser = await users.UpdateUser(user, ct);
+        return updatedUser.IsSuccess ? Ok(updatedUser.Value.ToResponse()) : ToProblem(updatedUser.Error!);
     }
 
     [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
     {
         Result deleteUser = await users.DeleteUser(id, ct);
-        if (!deleteUser.IsSuccess)
-        {
-            int deletedUserErrorType = GetErrorType(deleteUser.Error!.Type);
-            return Problem(
-                type: deletedUserErrorType.ToString(),
-                title: "User deletion failed",
-                detail: deleteUser.Error!.Description,
-                statusCode: deletedUserErrorType
-            );
-        }
-        return NoContent();
+        return deleteUser.IsSuccess ? NoContent() : ToProblem(deleteUser.Error!);
     }
 
-    private static int GetErrorType(ErrorType type)
+    private ObjectResult ToProblem(Error error)
     {
-        return type switch
+        (int statusCode, string type) = error.Type switch
         {
-            ErrorType.NotFound => StatusCodes.Status404NotFound,
-            ErrorType.Conflict => StatusCodes.Status409Conflict,
-            _ => StatusCodes.Status400BadRequest,
+            ErrorType.NotFound => (StatusCodes.Status404NotFound, "https://tools.ietf.org/html/rfc9110#section-15.5.5"),
+            ErrorType.Conflict => (StatusCodes.Status409Conflict, "https://tools.ietf.org/html/rfc9110#section-15.5.10"),
+            _ => (StatusCodes.Status400BadRequest, "https://tools.ietf.org/html/rfc9110#section-15.5.1"),
         };
+
+        return Problem(type: type, title: error.Code, detail: error.Description, statusCode: statusCode);
     }
-}   
+}

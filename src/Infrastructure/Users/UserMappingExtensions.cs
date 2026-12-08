@@ -15,6 +15,9 @@ public static class UserMappingExtensions
             Email = model.Email,
             FirstName = model.FirstName,
             LastName = model.LastName,
-            CreatedAt = model.CreatedAt
+            CreatedAt = TruncateToMicroseconds(model.CreatedAt)
         };
+
+    private static DateTime TruncateToMicroseconds(DateTime value) =>
+        new(value.Ticks - value.Ticks % (TimeSpan.TicksPerMillisecond / 1000), value.Kind);
 }
