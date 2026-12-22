@@ -6,7 +6,7 @@ namespace Api.Users;
 
 [ApiController]
 [Route("user")]
-public class UsersController(IUserRepository users) : ControllerBase
+public class UsersController(IUserRepository users, IPasswordHasher passwordHasher) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -31,7 +31,7 @@ public class UsersController(IUserRepository users) : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<UserResponse>> Create([FromBody] CreateUserRequest request, CancellationToken ct)
     {
-        Result<User> createdUser = await users.CreateUser(request.ToModel(), ct);
+        Result<User> createdUser = await users.CreateUser(request.ToModel(passwordHasher.Hash(request.Password)), ct);
         if (!createdUser.IsSuccess)
         {
             return ToProblem(createdUser.Error!);
