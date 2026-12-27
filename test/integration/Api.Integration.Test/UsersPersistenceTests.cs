@@ -9,7 +9,7 @@ public class UsersPersistenceTests(AspireFixture fixture)
 {
     private record UserResponse(Guid Id, string Email, string FirstName, string LastName, DateTime CreatedAt);
 
-    private record CreateUserRequest(string Email, string FirstName, string LastName);
+    private record CreateUserRequest(string Email, string FirstName, string LastName, string Password = "Passw0rd-for-tests");
 
     private HttpClient Client => fixture.ApiClient;
 
@@ -37,6 +37,26 @@ public class UsersPersistenceTests(AspireFixture fixture)
         Assert.Equal(request.Email, fetched!.Email);
         Assert.Equal(request.FirstName, fetched.FirstName);
         Assert.Equal(request.LastName, fetched.LastName);
+    }
+
+    [Fact]
+    public async Task Created_user_response_never_exposes_the_password_or_its_hash()
+    {
+        HttpResponseMessage response = await Client.PostAsJsonAsync("/user", NewUser(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        string body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.DoesNotContain("password", body, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Creating_a_user_with_a_too_short_password_returns_bad_request()
+    {
+        CreateUserRequest request = NewUser() with { Password = "short" };
+
+        HttpResponseMessage response = await Client.PostAsJsonAsync("/user", request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]

@@ -15,6 +15,7 @@ public static class DependencyInjection
         builder.AddNpgsqlDbContext<AppDbContext>(DatabaseConnectionName);
 
         builder.Services.AddScoped<IUserRepository, UserRepository>();
+        builder.Services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
 
         return builder;
     }

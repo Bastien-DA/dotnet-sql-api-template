@@ -27,6 +27,11 @@ public class UserEntity
     [MaxLength(128)]
     public string LastName { get; set; } = null!;
 
+    [Column("password_hash")]
+    [Required]
+    [MaxLength(256)]
+    public string PasswordHash { get; set; } = null!;
+
     [Column("created_at")]
     public DateTime CreatedAt { get; set; }
 }

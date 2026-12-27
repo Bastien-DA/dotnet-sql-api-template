@@ -6,7 +6,7 @@ namespace Infrastructure.Users;
 public static class UserMappingExtensions
 {
     public static User ToModel(this UserEntity entity) =>
-        User.FromPersistence(entity.Id, entity.Email, entity.FirstName, entity.LastName, entity.CreatedAt);
+        User.FromPersistence(entity.Id, entity.Email, entity.FirstName, entity.LastName, entity.PasswordHash, entity.CreatedAt);
 
     public static UserEntity ToEntity(this User model) =>
         new()
@@ -15,6 +15,7 @@ public static class UserMappingExtensions
             Email = model.Email,
             FirstName = model.FirstName,
             LastName = model.LastName,
+            PasswordHash = model.PasswordHash,
             CreatedAt = TruncateToMicroseconds(model.CreatedAt)
         };
 
